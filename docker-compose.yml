@@ -1,0 +1,37 @@
+# Development stack: hot-reloading backend + frontend, SQLite on a named volume.
+#   docker compose up --build
+# Frontend: http://localhost:5173   Backend API: http://localhost:8080/api
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    environment:
+      DATABASE_URL: sqlite:///data/app.db?mode=rwc
+      RUST_LOG: info
+    volumes:
+      - ./backend:/app
+      - cargo-cache:/usr/local/cargo/registry
+      - target-cache:/app/target
+      - db-data:/data
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    environment:
+      VITE_API_TARGET: http://backend:8080
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
+  cargo-cache:
+  target-cache:

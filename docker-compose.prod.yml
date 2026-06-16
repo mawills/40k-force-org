@@ -1,0 +1,19 @@
+# Production stack: a single container where Axum serves both the JSON API and the
+# built React bundle. SQLite persists on a named volume.
+#   docker compose -f docker-compose.prod.yml up --build
+# App: http://localhost:8080
+services:
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: sqlite:///data/app.db?mode=rwc
+      RUST_LOG: info
+    volumes:
+      - db-data:/data
+    ports:
+      - "8080:8080"
+
+volumes:
+  db-data:

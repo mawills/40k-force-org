@@ -1,0 +1,9 @@
+# Dev image: Vite dev server with hot reload. Source is bind-mounted by compose;
+# node_modules lives in an anonymous volume so it isn't shadowed by the mount.
+FROM node:23-slim
+WORKDIR /app
+COPY package.json yarn.lock* ./
+RUN corepack enable && (yarn install --frozen-lockfile || yarn install)
+COPY . ./
+EXPOSE 5173
+CMD ["yarn", "dev"]
