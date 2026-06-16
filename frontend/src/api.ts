@@ -14,36 +14,50 @@ async function jsonOrThrow(res: Response, what: string): Promise<unknown> {
   return res.status === 204 ? null : res.json();
 }
 
+type Body = Record<string, unknown>;
+
+async function send(method: string, path: string, body?: Body): Promise<unknown> {
+  return jsonOrThrow(
+    await fetch(path, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+    `${method} ${path}`
+  );
+}
+
 export async function fetchOrg(): Promise<Org> {
   return jsonOrThrow(await fetch("/api/org"), "GET /api/org") as Promise<Org>;
 }
 
-export async function patchCategory(
+// Categories
+export const createCategory = (b: Body) => send("POST", "/api/categories", b);
+export const updateCategory = (id: string, b: Body) =>
+  send("PATCH", `/api/categories/${id}`, b);
+export const deleteCategory = (id: string) => send("DELETE", `/api/categories/${id}`);
+
+// Units
+export const createUnit = (b: Body) => send("POST", "/api/units", b);
+export const updateUnit = (id: string, b: Body) => send("PATCH", `/api/units/${id}`, b);
+export const deleteUnit = (id: string) => send("DELETE", `/api/units/${id}`);
+
+// Models
+export const createModel = (b: Body) => send("POST", "/api/models", b);
+export const updateModel = (id: number, b: Body) =>
+  send("PATCH", `/api/models/${id}`, b);
+export const deleteModel = (id: number) => send("DELETE", `/api/models/${id}`);
+
+// Edges
+export const createEdge = (source: string, target: string) =>
+  send("POST", "/api/edges", { source, target });
+export const deleteEdge = (source: string, target: string) => {
+  const q = `source=${encodeURIComponent(source)}&target=${encodeURIComponent(target)}`;
+  return send("DELETE", `/api/edges?${q}`);
+};
+
+// Convenience used by the viewer's drag-to-reposition.
+export const patchCategory = (
   id: string,
   body: { name?: string; pos_x?: number; pos_y?: number }
-): Promise<unknown> {
-  return jsonOrThrow(
-    await fetch(`/api/categories/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-    "update category"
-  );
-}
-
-export async function createEdge(source: string, target: string): Promise<unknown> {
-  return jsonOrThrow(
-    await fetch("/api/edges", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source, target }),
-    }),
-    "create edge"
-  );
-}
-
-export async function deleteEdge(source: string, target: string): Promise<unknown> {
-  const q = `source=${encodeURIComponent(source)}&target=${encodeURIComponent(target)}`;
-  return jsonOrThrow(await fetch(`/api/edges?${q}`, { method: "DELETE" }), "delete edge");
-}
+) => updateCategory(id, body);
