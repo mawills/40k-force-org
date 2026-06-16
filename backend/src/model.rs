@@ -65,9 +65,9 @@ pub async fn create(
     State(state): State<AppState>,
     Json(body): Json<CreateModel>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
-    if !(1000..=9999).contains(&body.id) {
+    if !(0..=9999).contains(&body.id) {
         return Err(AppError::bad_request(
-            "model id must be a 4-digit number (1000-9999)",
+            "model id must be a 4-digit number (0000-9999)",
         ));
     }
     let (category_id, unit_id) =
