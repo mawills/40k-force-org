@@ -17,6 +17,7 @@ import { createEdge, deleteEdge, fetchOrg, patchCategory } from "./api";
 import type { ModelData, Org, UnitChild } from "./types";
 import CategoryNode from "./CategoryNode";
 import Modal from "./Modal";
+import { formatModelId } from "./format";
 
 // Stored positions are pixel coordinates. The snap grid and the visual
 // background grid share this spacing so snapping lines up with the dots.
@@ -146,7 +147,7 @@ export default function Viewer() {
       {selected?.kind === "model" && (
         <Modal
           title={selected.model.name}
-          subtitle={`#${selected.model.id}${selected.model.type ? ` · ${selected.model.type}` : ""}`}
+          subtitle={`${formatModelId(selected.model.id)}${selected.model.type ? ` · ${selected.model.type}` : ""}`}
           onClose={() => setSelected(null)}
         >
           {selected.model.image_url ? (

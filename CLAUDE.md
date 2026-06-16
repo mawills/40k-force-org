@@ -71,8 +71,8 @@ docker run --rm -v space-wolves-force-org_db-data:/data -v "$PWD/x.sql:/x.sql:ro
 ### Data model & invariants
 
 Three entity types plus edges. **All ids are globally unique.** Model ids are
-**user-assigned 4-digit integers (1000–9999)**; category/unit ids are
-**UUIDs** (so they can never collide with model ids).
+**user-assigned 4-digit integers (0000–9999)**, displayed zero-padded;
+category/unit ids are **UUIDs** (so they can never collide with model ids).
 
 - **category** (UUID): `child_type` is `'model'` or `'unit'` and is
   **homogeneous** — a category holds *only* models or *only* units, never both.

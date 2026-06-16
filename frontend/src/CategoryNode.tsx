@@ -1,5 +1,6 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import type { Category, ModelData, UnitChild } from "./types";
+import { formatModelId } from "./format";
 
 export interface CategoryNodeData {
   category: Category;
@@ -26,7 +27,7 @@ function ModelCell({
     >
       <div className="cell-name">{model.name}</div>
       <div className="cell-meta">
-        #{model.id}
+        {formatModelId(model.id)}
         {model.type ? ` · ${model.type}` : ""}
       </div>
     </div>

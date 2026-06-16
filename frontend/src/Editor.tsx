@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import * as api from "./api";
 import type { Category, ModelData, Org, OrgEdge, UnitChild } from "./types";
 import Modal from "./Modal";
+import { formatModelId } from "./format";
 
 // What the form modal is currently editing/creating.
 type FormState =
@@ -236,7 +237,7 @@ function ModelRow({
   return (
     <div className="row model-row">
       <span>
-        <span className="muted">#{model.id}</span> <strong>{model.name}</strong>
+        <span className="muted">{formatModelId(model.id)}</span> <strong>{model.name}</strong>
         {model.type ? ` · ${model.type}` : ""}
       </span>
       <span className="actions">
@@ -389,7 +390,7 @@ function EntityForm({
     <Modal title={TITLES[form.kind]} onClose={onClose}>
       <form className="entity-form" onSubmit={submit}>
         {isModelCreate && (
-          <Field label="Model id (4-digit, 1000–9999)">
+          <Field label="Model id (4-digit, 0000–9999)">
             <input value={modelId} onChange={(e) => setModelId(e.target.value)} required />
           </Field>
         )}
@@ -439,7 +440,7 @@ function EntityForm({
         {isUnitCreate && (
           <fieldset className="subform">
             <legend>First model (a unit must contain at least one)</legend>
-            <Field label="Model id (4-digit)">
+            <Field label="Model id (4-digit, 0000–9999)">
               <input value={modelId} onChange={(e) => setModelId(e.target.value)} required />
             </Field>
             <Field label="Model name">
