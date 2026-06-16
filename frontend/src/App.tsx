@@ -1,24 +1,173 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  MarkerType,
+  useNodesState,
+  useEdgesState,
+  addEdge,
+  type Connection,
+  type Edge,
+  type Node,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { createEdge, deleteEdge, fetchOrg, patchCategory } from "./api";
+import type { ModelData, Org, UnitChild } from "./types";
+import CategoryNode from "./CategoryNode";
+import Modal from "./Modal";
 
-// Step 1 placeholder: confirms the SPA boots and can reach the Axum API through
-// the Vite proxy. React Flow canvas, nodes, modals, and editing land in later
-// steps of docs/PLAN.md.
+// Stored positions are pixel coordinates. The snap grid and the visual
+// background grid share this spacing so snapping lines up with the dots.
+const GRID = 20;
+
+const nodeTypes = { category: CategoryNode };
+const edgeOptions = { markerEnd: { type: MarkerType.ArrowClosed } };
+
+type Selection =
+  | { kind: "model"; model: ModelData }
+  | { kind: "unit"; unit: UnitChild };
+
+type SelectHandlers = {
+  onSelectModel: (model: ModelData) => void;
+  onSelectUnit: (unit: UnitChild) => void;
+};
+
+function buildNodes(org: Org, handlers: SelectHandlers): Node[] {
+  return org.categories.map((c) => ({
+    id: c.id,
+    type: "category",
+    position: { x: c.position.x, y: c.position.y },
+    data: { category: c, ...handlers },
+  }));
+}
+
+function buildEdges(org: Org): Edge[] {
+  return org.edges.map((e) => ({
+    id: `${e.source}->${e.target}`,
+    source: e.source,
+    target: e.target,
+    ...edgeOptions,
+  }));
+}
+
 export default function App() {
-  const [health, setHealth] = useState<string>("checking…");
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [selected, setSelected] = useState<Selection | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSelectModel = useCallback(
+    (model: ModelData) => setSelected({ kind: "model", model }),
+    []
+  );
+  const onSelectUnit = useCallback(
+    (unit: UnitChild) => setSelected({ kind: "unit", unit }),
+    []
+  );
+
+  const loadOrg = useCallback(async () => {
+    try {
+      const org = await fetchOrg();
+      setNodes(buildNodes(org, { onSelectModel, onSelectUnit }));
+      setEdges(buildEdges(org));
+    } catch (e) {
+      setError(String(e));
+    }
+  }, [onSelectModel, onSelectUnit, setNodes, setEdges]);
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then((d) => setHealth(d.status ?? "unknown"))
-      .catch(() => setHealth("unreachable"));
+    loadOrg();
+  }, [loadOrg]);
+
+  // snapToGrid keeps the node aligned to the grid during the drag; on drop we
+  // just persist the final (already-snapped) pixel position.
+  const onNodeDragStop = useCallback((_event: unknown, node: Node) => {
+    patchCategory(node.id, {
+      pos_x: Math.round(node.position.x),
+      pos_y: Math.round(node.position.y),
+    }).catch((e) => setError(String(e)));
+  }, []);
+
+  // Drawing a connection between two categories creates a directed edge.
+  const onConnect = useCallback(
+    (conn: Connection) => {
+      if (!conn.source || !conn.target) return;
+      createEdge(conn.source, conn.target)
+        .then(() =>
+          setEdges((es) =>
+            addEdge(
+              { ...conn, id: `${conn.source}->${conn.target}`, ...edgeOptions },
+              es
+            )
+          )
+        )
+        .catch((e) => setError(String(e)));
+    },
+    [setEdges]
+  );
+
+  const onEdgesDelete = useCallback((deleted: Edge[]) => {
+    deleted.forEach((e) =>
+      deleteEdge(e.source, e.target).catch((err) => setError(String(err)))
+    );
   }, []);
 
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: "2rem" }}>
-      <h1>Space Wolves Force Org</h1>
-      <p>
-        Backend health: <strong>{health}</strong>
-      </p>
-    </main>
+    <div style={{ width: "100vw", height: "100vh" }}>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onNodeDragStop={onNodeDragStop}
+        onConnect={onConnect}
+        onEdgesDelete={onEdgesDelete}
+        nodeTypes={nodeTypes}
+        fitView
+        snapToGrid
+        snapGrid={[GRID, GRID]}
+        minZoom={0.2}
+      >
+        <Background gap={GRID} />
+        <Controls />
+      </ReactFlow>
+
+      {error && (
+        <div className="error-toast" onClick={() => setError(null)}>
+          {error}
+        </div>
+      )}
+
+      {selected?.kind === "model" && (
+        <Modal
+          title={selected.model.name}
+          subtitle={`#${selected.model.id}${selected.model.type ? ` · ${selected.model.type}` : ""}`}
+          onClose={() => setSelected(null)}
+        >
+          {selected.model.image_url ? (
+            <img className="modal-image" src={selected.model.image_url} alt={selected.model.name} />
+          ) : (
+            <div className="modal-noimage">No image</div>
+          )}
+          <p className="modal-lore">{selected.model.lore ?? "No lore recorded."}</p>
+        </Modal>
+      )}
+
+      {selected?.kind === "unit" && (
+        <Modal
+          title={selected.unit.name}
+          subtitle={selected.unit.type}
+          onClose={() => setSelected(null)}
+        >
+          {selected.unit.image_url ? (
+            <img className="modal-image" src={selected.unit.image_url} alt={selected.unit.name} />
+          ) : (
+            <div className="modal-noimage">No image</div>
+          )}
+          <p className="modal-lore">{selected.unit.lore ?? "No lore recorded."}</p>
+        </Modal>
+      )}
+    </div>
   );
 }
