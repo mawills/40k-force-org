@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import * as api from "./api";
-import type { Category, ModelData, Org, OrgEdge, UnitChild } from "./types";
+import type { Category, ModelChild, ModelData, Org, OrgEdge, UnitChild } from "./types";
 import Modal from "./Modal";
 import { formatModelId } from "./format";
 
@@ -65,6 +65,10 @@ export default function Editor() {
     if (confirm("Delete this arrow?")) run(() => api.deleteEdge(e.source, e.target));
   };
 
+  // Persist a new model order within a container: sort_order = index.
+  const reorderModels = (orderedIds: number[]) =>
+    run(() => Promise.all(orderedIds.map((id, i) => api.updateModel(id, { sort_order: i }))));
+
   const addChild = (c: Category) =>
     setForm(
       c.child_type === "unit"
@@ -119,17 +123,14 @@ export default function Editor() {
               <div className="card-body">
                 {c.child_type === "model" ? (
                   <>
-                    {c.children.map(
-                      (ch) =>
-                        ch.kind === "model" && (
-                          <ModelRow
-                            key={ch.id}
-                            model={ch}
-                            onEdit={(m) => setForm({ kind: "model-edit", model: m })}
-                            onDelete={(m) => deleteModel(m)}
-                          />
-                        )
-                    )}
+                    <ModelList
+                      models={c.children.filter(
+                        (ch): ch is ModelChild => ch.kind === "model"
+                      )}
+                      onReorder={reorderModels}
+                      onEdit={(m) => setForm({ kind: "model-edit", model: m })}
+                      onDelete={(m) => deleteModel(m)}
+                    />
                     <button className="add" onClick={() => addChild(c)}>
                       + Add model
                     </button>
@@ -155,14 +156,12 @@ export default function Editor() {
                               </div>
                             </div>
                             <div className="unit-models-list">
-                              {ch.models.map((m) => (
-                                <ModelRow
-                                  key={m.id}
-                                  model={m}
-                                  onEdit={(mm) => setForm({ kind: "model-edit", model: mm })}
-                                  onDelete={(mm) => deleteModel(mm, ch)}
-                                />
-                              ))}
+                              <ModelList
+                                models={ch.models}
+                                onReorder={reorderModels}
+                                onEdit={(mm) => setForm({ kind: "model-edit", model: mm })}
+                                onDelete={(mm) => deleteModel(mm, ch)}
+                              />
                               <button
                                 className="add"
                                 onClick={() =>
@@ -225,27 +224,74 @@ export default function Editor() {
   );
 }
 
-function ModelRow({
-  model,
+// A draggable, reorderable list of model rows. Reordering is within this
+// container only; on drop it reports the new id order so sort_order can persist.
+function ModelList({
+  models,
+  onReorder,
   onEdit,
   onDelete,
 }: {
-  model: ModelData;
+  models: ModelData[];
+  onReorder: (orderedIds: number[]) => void;
   onEdit: (m: ModelData) => void;
   onDelete: (m: ModelData) => void;
 }) {
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [overId, setOverId] = useState<number | null>(null);
+
+  const drop = (targetId: number) => {
+    if (dragId !== null && dragId !== targetId) {
+      const ids = models.map((m) => m.id);
+      ids.splice(ids.indexOf(dragId), 1);
+      ids.splice(ids.indexOf(targetId), 0, dragId);
+      onReorder(ids);
+    }
+    setDragId(null);
+    setOverId(null);
+  };
+
   return (
-    <div className="row model-row">
-      <span>
-        <span className="muted">{formatModelId(model.id)}</span> <strong>{model.name}</strong>
-        {model.type ? ` · ${model.type}` : ""}
-      </span>
-      <span className="actions">
-        <button onClick={() => onEdit(model)}>Edit</button>
-        <button className="danger" onClick={() => onDelete(model)}>
-          Delete
-        </button>
-      </span>
+    <div className="model-list">
+      {models.map((m) => (
+        <div
+          key={m.id}
+          className={`row model-row${dragId === m.id ? " dragging" : ""}${
+            overId === m.id && dragId !== m.id ? " drag-over" : ""
+          }`}
+          draggable
+          onDragStart={() => setDragId(m.id)}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (overId !== m.id) setOverId(m.id);
+          }}
+          onDragLeave={() => setOverId((o) => (o === m.id ? null : o))}
+          onDrop={(e) => {
+            e.preventDefault();
+            drop(m.id);
+          }}
+          onDragEnd={() => {
+            setDragId(null);
+            setOverId(null);
+          }}
+        >
+          <span className="row-left">
+            <span className="drag-handle" title="Drag to reorder">
+              ⠿
+            </span>
+            <span>
+              <span className="muted">{formatModelId(m.id)}</span> <strong>{m.name}</strong>
+              {m.type ? ` · ${m.type}` : ""}
+            </span>
+          </span>
+          <span className="actions">
+            <button onClick={() => onEdit(m)}>Edit</button>
+            <button className="danger" onClick={() => onDelete(m)}>
+              Delete
+            </button>
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
