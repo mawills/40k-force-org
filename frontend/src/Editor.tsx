@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import * as api from "./api";
-import type { Category, ModelChild, ModelData, Org, OrgEdge, UnitChild } from "./types";
+import type { Category, ModelChild, ModelData, Org, UnitChild } from "./types";
 import Modal from "./Modal";
 import { formatModelId } from "./format";
 
@@ -12,8 +12,7 @@ type FormState =
   | { kind: "unit-create"; categoryId: string }
   | { kind: "unit-edit"; unit: UnitChild }
   | { kind: "model-create"; parent: { category_id: string } | { unit_id: string } }
-  | { kind: "model-edit"; model: ModelData }
-  | { kind: "edge-create" };
+  | { kind: "model-edit"; model: ModelData };
 
 const TITLES: Record<FormState["kind"], string> = {
   "category-create": "New category",
@@ -22,7 +21,6 @@ const TITLES: Record<FormState["kind"], string> = {
   "unit-edit": "Edit unit",
   "model-create": "New model",
   "model-edit": "Edit model",
-  "edge-create": "New arrow",
 };
 
 export default function Editor() {
@@ -61,9 +59,6 @@ export default function Editor() {
     }
     if (confirm(`Delete model "${m.name}" (#${m.id})?`)) run(() => api.deleteModel(m.id));
   };
-  const deleteEdge = (e: OrgEdge) => {
-    if (confirm("Delete this arrow?")) run(() => api.deleteEdge(e.source, e.target));
-  };
 
   // Persist a new model order within a container: sort_order = index.
   const reorderModels = (orderedIds: number[]) =>
@@ -88,7 +83,6 @@ export default function Editor() {
         </Link>
         <h1>Edit army data</h1>
         <div className="bar-actions">
-          <button onClick={() => setForm({ kind: "edge-create" })}>+ Arrow</button>
           <button onClick={() => setForm({ kind: "category-create" })}>+ Category</button>
         </div>
       </header>
@@ -109,10 +103,6 @@ export default function Editor() {
                 <div>
                   <strong>{c.name}</strong>
                   <span className="tag">{c.child_type}</span>
-                  <span className="muted">
-                    {" "}
-                    ({c.position.x}, {c.position.y})
-                  </span>
                 </div>
                 <div className="actions">
                   <button onClick={() => setForm({ kind: "category-edit", category: c })}>
@@ -163,36 +153,12 @@ export default function Editor() {
               </div>
             </div>
           ))}
-
-          <div className="card edge-card">
-            <div className="card-head">
-              <strong>Arrows</strong>
-            </div>
-            <div className="card-body">
-              {org.edges.length === 0 && <div className="muted">No arrows.</div>}
-              {org.edges.map((e) => {
-                const name = (id: string) =>
-                  org.categories.find((c) => c.id === id)?.name ?? id;
-                return (
-                  <div className="row" key={`${e.source}->${e.target}`}>
-                    <span>
-                      {name(e.source)} → {name(e.target)}
-                    </span>
-                    <button className="danger" onClick={() => deleteEdge(e)}>
-                      Delete
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
         </div>
       )}
 
       {form && org && (
         <EntityForm
           form={form}
-          org={org}
           onClose={() => setForm(null)}
           onDone={async () => {
             setForm(null);
@@ -417,13 +383,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function EntityForm({
   form,
-  org,
   onClose,
   onDone,
   onError,
 }: {
   form: FormState;
-  org: Org;
   onClose: () => void;
   onDone: () => Promise<void>;
   onError: (msg: string) => void;
@@ -438,8 +402,6 @@ function EntityForm({
       : ""
   );
   const [childType, setChildType] = useState<"model" | "unit">("model");
-  const [posX, setPosX] = useState(form.kind === "category-edit" ? form.category.position.x : 0);
-  const [posY, setPosY] = useState(form.kind === "category-edit" ? form.category.position.y : 0);
   const [type, setType] = useState(
     form.kind === "unit-edit"
       ? form.unit.type
@@ -463,8 +425,6 @@ function EntityForm({
   );
   const [modelId, setModelId] = useState("");
   const [modelName, setModelName] = useState("");
-  const [source, setSource] = useState(org.categories[0]?.id ?? "");
-  const [target, setTarget] = useState(org.categories[1]?.id ?? org.categories[0]?.id ?? "");
 
   const opt = (s: string) => (s.trim() === "" ? null : s);
 
@@ -473,10 +433,10 @@ function EntityForm({
     try {
       switch (form.kind) {
         case "category-create":
-          await api.createCategory({ name, child_type: childType, pos_x: posX, pos_y: posY });
+          await api.createCategory({ name, child_type: childType, pos_x: 0, pos_y: 0 });
           break;
         case "category-edit":
-          await api.updateCategory(form.category.id, { name, pos_x: posX, pos_y: posY });
+          await api.updateCategory(form.category.id, { name });
           break;
         case "unit-create": {
           const unit = (await api.createUnit({
@@ -521,9 +481,6 @@ function EntityForm({
             image_url: opt(imageUrl),
           });
           break;
-        case "edge-create":
-          await api.createEdge(source, target);
-          break;
       }
       await onDone();
     } catch (err) {
@@ -531,14 +488,12 @@ function EntityForm({
     }
   };
 
-  const showName = form.kind !== "edge-create";
   const showType =
     form.kind === "unit-create" ||
     form.kind === "unit-edit" ||
     form.kind === "model-create" ||
     form.kind === "model-edit";
   const showLoreImage = showType; // units and models have lore + image
-  const isCategory = form.kind === "category-create" || form.kind === "category-edit";
   const isModelCreate = form.kind === "model-create";
   const isUnitCreate = form.kind === "unit-create";
 
@@ -551,11 +506,9 @@ function EntityForm({
           </Field>
         )}
 
-        {showName && (
-          <Field label="Name">
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
-          </Field>
-        )}
+        <Field label="Name">
+          <input value={name} onChange={(e) => setName(e.target.value)} required />
+        </Field>
 
         {form.kind === "category-create" && (
           <Field label="Holds">
@@ -603,50 +556,6 @@ function EntityForm({
               <input value={modelName} onChange={(e) => setModelName(e.target.value)} required />
             </Field>
           </fieldset>
-        )}
-
-        {isCategory && (
-          <div className="pos-row">
-            <Field label="Pos X">
-              <input
-                type="number"
-                step={20}
-                value={posX}
-                onChange={(e) => setPosX(Number(e.target.value))}
-              />
-            </Field>
-            <Field label="Pos Y">
-              <input
-                type="number"
-                step={20}
-                value={posY}
-                onChange={(e) => setPosY(Number(e.target.value))}
-              />
-            </Field>
-          </div>
-        )}
-
-        {form.kind === "edge-create" && (
-          <>
-            <Field label="From">
-              <select value={source} onChange={(e) => setSource(e.target.value)}>
-                {org.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="To">
-              <select value={target} onChange={(e) => setTarget(e.target.value)}>
-                {org.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </>
         )}
 
         <div className="form-actions">

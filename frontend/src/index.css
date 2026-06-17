@@ -346,13 +346,6 @@ button.add {
   color: #6b7682;
   padding: 0 4px;
 }
-.pos-row {
-  display: flex;
-  gap: 10px;
-}
-.pos-row .field {
-  flex: 1;
-}
 .form-actions {
   display: flex;
   justify-content: flex-end;
