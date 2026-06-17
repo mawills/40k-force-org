@@ -47,7 +47,9 @@ function UnitBox({
   onSelectUnit: (unit: UnitChild) => void;
 }) {
   return (
-    <div className="unit-box">
+    // Grow in proportion to model count so a unit with many models claims more
+    // of the row than a small one, instead of an even 50:50 split.
+    <div className="unit-box" style={{ flexGrow: unit.models.length }}>
       <div
         className="unit-header nodrag"
         onClick={(e) => {

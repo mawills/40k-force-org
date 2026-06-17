@@ -76,9 +76,10 @@ body,
   border-radius: 5px;
   background: #eef2f7;
   overflow: hidden;
-  min-width: 0;
-  /* Grow to fill the row so models reflow as the category is resized. */
-  flex: 1 1 auto;
+  /* Width is split between units by flex-grow (set per-unit from model count);
+     min-width keeps a small unit at least one model wide. */
+  flex: 1 1 0;
+  min-width: 96px;
 }
 
 .unit-header {
