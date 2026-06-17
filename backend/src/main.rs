@@ -14,7 +14,6 @@ mod edge;
 mod error;
 mod model;
 mod org;
-mod seed;
 mod unit;
 
 #[derive(Clone)]
@@ -47,8 +46,6 @@ async fn main() -> anyhow::Result<()> {
 
     sqlx::migrate!("./migrations").run(&db).await?;
     tracing::info!("migrations applied");
-
-    seed::seed_if_empty(&db).await?;
 
     let app = Router::new()
         .route("/api/health", get(health))

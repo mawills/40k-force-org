@@ -55,7 +55,7 @@ docker run --rm -v space-wolves-force-org_db-data:/data -v "$PWD/x.sql:/x.sql:ro
 ### Backend (`backend/`, Axum + sqlx + SQLite)
 
 - `main.rs` — builds the SQLite pool (`create_if_missing`, `foreign_keys=ON`),
-  runs `sqlx::migrate!`, runs the seed, mounts routes, holds `AppState { db }`.
+  runs `sqlx::migrate!`, mounts routes, holds `AppState { db }`.
 - `migrations/0001_init.sql` — the schema and the invariants that are enforced
   *in the database* (see below).
 - `org.rs` — `GET /api/org`: fetches the four tables flat, then assembles the
@@ -65,8 +65,6 @@ docker run --rm -v space-wolves-force-org_db-data:/data -v "$PWD/x.sql:/x.sql:ro
   validation that the DB CHECKs can't express cross-table (e.g. a model's parent
   category must be `child_type='model'`). Friendly `{ "error": "..." }` JSON via
   `error.rs::AppError`.
-- `seed.rs` — loads a small representative fixture **only when the DB is empty**
-  (idempotent: skips if any category exists).
 
 ### Data model & invariants
 
@@ -103,7 +101,7 @@ category/unit ids are **UUIDs** (so they can never collide with model ids).
 `position` is stored as **pixel coordinates** and used directly (no scaling).
 React Flow `snapToGrid` and the `<Background>` grid share the **same 20px
 spacing** (`GRID` in `App.tsx`) so snapping lines up with the visible dots. Keep
-seed/DB positions as multiples of 20.
+DB positions as multiples of 20.
 
 ### Images
 

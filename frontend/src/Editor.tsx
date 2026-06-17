@@ -69,6 +69,10 @@ export default function Editor() {
   const reorderModels = (orderedIds: number[]) =>
     run(() => Promise.all(orderedIds.map((id, i) => api.updateModel(id, { sort_order: i }))));
 
+  // Persist a new unit order within a category: sort_order = index.
+  const reorderUnits = (orderedIds: string[]) =>
+    run(() => Promise.all(orderedIds.map((id, i) => api.updateUnit(id, { sort_order: i }))));
+
   const addChild = (c: Category) =>
     setForm(
       c.child_type === "unit"
@@ -137,43 +141,20 @@ export default function Editor() {
                   </>
                 ) : (
                   <>
-                    {c.children.map(
-                      (ch) =>
-                        ch.kind === "unit" && (
-                          <div className="unit-card" key={ch.id}>
-                            <div className="card-head">
-                              <div>
-                                <strong>{ch.name}</strong>
-                                <span className="muted"> {ch.type}</span>
-                              </div>
-                              <div className="actions">
-                                <button onClick={() => setForm({ kind: "unit-edit", unit: ch })}>
-                                  Edit
-                                </button>
-                                <button className="danger" onClick={() => deleteUnit(ch)}>
-                                  Delete
-                                </button>
-                              </div>
-                            </div>
-                            <div className="unit-models-list">
-                              <ModelList
-                                models={ch.models}
-                                onReorder={reorderModels}
-                                onEdit={(mm) => setForm({ kind: "model-edit", model: mm })}
-                                onDelete={(mm) => deleteModel(mm, ch)}
-                              />
-                              <button
-                                className="add"
-                                onClick={() =>
-                                  setForm({ kind: "model-create", parent: { unit_id: ch.id } })
-                                }
-                              >
-                                + Add model
-                              </button>
-                            </div>
-                          </div>
-                        )
-                    )}
+                    <UnitList
+                      units={c.children.filter(
+                        (ch): ch is UnitChild => ch.kind === "unit"
+                      )}
+                      onReorder={reorderUnits}
+                      onEditUnit={(u) => setForm({ kind: "unit-edit", unit: u })}
+                      onDeleteUnit={deleteUnit}
+                      onReorderModels={reorderModels}
+                      onEditModel={(m) => setForm({ kind: "model-edit", model: m })}
+                      onDeleteModel={deleteModel}
+                      onAddModel={(u) =>
+                        setForm({ kind: "model-create", parent: { unit_id: u.id } })
+                      }
+                    />
                     <button className="add" onClick={() => addChild(c)}>
                       + Add unit
                     </button>
@@ -224,8 +205,116 @@ export default function Editor() {
   );
 }
 
+// A draggable, reorderable list of unit cards within a unit-typed category.
+// Mirrors ModelList; on drop it reports the new id order so sort_order persists.
+function UnitList({
+  units,
+  onReorder,
+  onEditUnit,
+  onDeleteUnit,
+  onReorderModels,
+  onEditModel,
+  onDeleteModel,
+  onAddModel,
+}: {
+  units: UnitChild[];
+  onReorder: (orderedIds: string[]) => void;
+  onEditUnit: (u: UnitChild) => void;
+  onDeleteUnit: (u: UnitChild) => void;
+  onReorderModels: (orderedIds: number[]) => void;
+  onEditModel: (m: ModelData) => void;
+  onDeleteModel: (m: ModelData, unit: UnitChild) => void;
+  onAddModel: (u: UnitChild) => void;
+}) {
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  // Whether the drop would land *after* (vs before) the hovered card — decided by
+  // which half of the card the pointer is in. Lets the last slot be reachable.
+  const [after, setAfter] = useState(false);
+
+  const reset = () => {
+    setDragId(null);
+    setOverId(null);
+    setAfter(false);
+  };
+
+  const drop = (targetId: string) => {
+    if (dragId !== null && dragId !== targetId) {
+      const ids = units.map((u) => u.id).filter((id) => id !== dragId);
+      const idx = ids.indexOf(targetId) + (after ? 1 : 0);
+      ids.splice(idx, 0, dragId);
+      onReorder(ids);
+    }
+    reset();
+  };
+
+  return (
+    <>
+      {units.map((u) => (
+        <div
+          key={u.id}
+          className={`unit-card${dragId === u.id ? " dragging" : ""}${
+            overId === u.id && dragId !== u.id ? (after ? " drag-over-after" : " drag-over") : ""
+          }`}
+          draggable
+          onDragStart={() => setDragId(u.id)}
+          onDragOver={(e) => {
+            // Only react to a unit drag started in this list; ignore a model drag
+            // (its rows handle their own reordering) so units aren't drop targets
+            // for models.
+            if (dragId === null) return;
+            e.preventDefault();
+            const r = e.currentTarget.getBoundingClientRect();
+            const isAfter = e.clientY > r.top + r.height / 2;
+            if (overId !== u.id) setOverId(u.id);
+            if (after !== isAfter) setAfter(isAfter);
+          }}
+          onDragLeave={() => setOverId((o) => (o === u.id ? null : o))}
+          onDrop={(e) => {
+            if (dragId === null) return;
+            e.preventDefault();
+            drop(u.id);
+          }}
+          onDragEnd={reset}
+        >
+          <div className="card-head">
+            <div className="row-left">
+              <span className="drag-handle" title="Drag to reorder">
+                ⠿
+              </span>
+              <span>
+                <strong>{u.name}</strong>
+                <span className="muted"> {u.type}</span>
+              </span>
+            </div>
+            <div className="actions">
+              <button onClick={() => onEditUnit(u)}>Edit</button>
+              <button className="danger" onClick={() => onDeleteUnit(u)}>
+                Delete
+              </button>
+            </div>
+          </div>
+          <div className="unit-models-list">
+            <ModelList
+              models={u.models}
+              onReorder={onReorderModels}
+              onEdit={onEditModel}
+              onDelete={(mm) => onDeleteModel(mm, u)}
+            />
+            <button className="add" onClick={() => onAddModel(u)}>
+              + Add model
+            </button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
 // A draggable, reorderable list of model rows. Reordering is within this
 // container only; on drop it reports the new id order so sort_order can persist.
+// Drag events are stopped from bubbling so a model drag inside a unit card does
+// not also drive the enclosing unit's reorder handlers.
 function ModelList({
   models,
   onReorder,
@@ -239,16 +328,24 @@ function ModelList({
 }) {
   const [dragId, setDragId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
+  // Whether the drop would land *after* (vs before) the hovered row — decided by
+  // which half of the row the pointer is in. Lets the last slot be reachable.
+  const [after, setAfter] = useState(false);
+
+  const reset = () => {
+    setDragId(null);
+    setOverId(null);
+    setAfter(false);
+  };
 
   const drop = (targetId: number) => {
     if (dragId !== null && dragId !== targetId) {
-      const ids = models.map((m) => m.id);
-      ids.splice(ids.indexOf(dragId), 1);
-      ids.splice(ids.indexOf(targetId), 0, dragId);
+      const ids = models.map((m) => m.id).filter((id) => id !== dragId);
+      const idx = ids.indexOf(targetId) + (after ? 1 : 0);
+      ids.splice(idx, 0, dragId);
       onReorder(ids);
     }
-    setDragId(null);
-    setOverId(null);
+    reset();
   };
 
   return (
@@ -257,22 +354,35 @@ function ModelList({
         <div
           key={m.id}
           className={`row model-row${dragId === m.id ? " dragging" : ""}${
-            overId === m.id && dragId !== m.id ? " drag-over" : ""
+            overId === m.id && dragId !== m.id ? (after ? " drag-over-after" : " drag-over") : ""
           }`}
           draggable
-          onDragStart={() => setDragId(m.id)}
+          onDragStart={(e) => {
+            e.stopPropagation();
+            setDragId(m.id);
+          }}
           onDragOver={(e) => {
+            // Only a model drag started in this list is a valid drop here. For any
+            // other drag (e.g. a unit), let the event bubble to the unit card so
+            // it — not these rows — becomes the drop target.
+            if (dragId === null) return;
             e.preventDefault();
+            e.stopPropagation();
+            const r = e.currentTarget.getBoundingClientRect();
+            const isAfter = e.clientY > r.top + r.height / 2;
             if (overId !== m.id) setOverId(m.id);
+            if (after !== isAfter) setAfter(isAfter);
           }}
           onDragLeave={() => setOverId((o) => (o === m.id ? null : o))}
           onDrop={(e) => {
+            if (dragId === null) return;
             e.preventDefault();
+            e.stopPropagation();
             drop(m.id);
           }}
-          onDragEnd={() => {
-            setDragId(null);
-            setOverId(null);
+          onDragEnd={(e) => {
+            e.stopPropagation();
+            reset();
           }}
         >
           <span className="row-left">

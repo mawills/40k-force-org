@@ -285,10 +285,24 @@ button.add {
 .row.drag-over {
   border-top: 2px solid var(--wolf-grey);
 }
+.row.drag-over-after {
+  border-bottom: 2px solid var(--wolf-grey);
+}
 .unit-card {
   border: 1px solid var(--wolf-steel);
   border-radius: 6px;
   overflow: hidden;
+}
+.unit-card.dragging {
+  opacity: 0.4;
+}
+.unit-card.drag-over {
+  /* Outset (not inset) so the line isn't painted over by the card-head's
+     background; it sits in the gap above the drop-target card. */
+  box-shadow: 0 -2px 0 var(--wolf-grey);
+}
+.unit-card.drag-over-after {
+  box-shadow: 0 2px 0 var(--wolf-grey);
 }
 .unit-models-list {
   padding: 8px 10px;
