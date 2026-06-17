@@ -502,7 +502,12 @@ function EntityForm({
       <form className="entity-form" onSubmit={submit}>
         {isModelCreate && (
           <Field label="Model id (4-digit, 0000–9999)">
-            <input value={modelId} onChange={(e) => setModelId(e.target.value)} required />
+            <input
+              autoFocus
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+              required
+            />
           </Field>
         )}
 
