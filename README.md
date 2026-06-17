@@ -1,4 +1,4 @@
-# Space Wolves Force Org
+# 40k Force Org Chart
 
 A web viewer for a Warhammer 40k army organization chart. A
 **Rust/Axum + SQLite** backend serves a nested org tree as JSON; a
