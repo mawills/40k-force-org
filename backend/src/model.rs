@@ -55,8 +55,9 @@ pub struct CreateModel {
     type_: Option<String>,
     lore: Option<String>,
     image_url: Option<String>,
-    #[serde(default)]
-    sort_order: i64,
+    // Omitted by the viewer's create flow; when absent the model is appended
+    // after its current siblings so models keep the order they were entered in.
+    sort_order: Option<i64>,
     category_id: Option<String>,
     unit_id: Option<String>,
 }
@@ -84,6 +85,22 @@ pub async fn create(
         )));
     }
 
+    // Default sort_order to "end of this container" so newly added models keep
+    // entry order; an explicit value (e.g. from drag-reorder) is honored as-is.
+    let sort_order = match body.sort_order {
+        Some(s) => s,
+        None => {
+            let max: Option<i64> = sqlx::query_scalar(
+                "SELECT MAX(sort_order) FROM model WHERE category_id IS ? AND unit_id IS ?",
+            )
+            .bind(&category_id)
+            .bind(&unit_id)
+            .fetch_one(&state.db)
+            .await?;
+            max.map_or(0, |m| m + 1)
+        }
+    };
+
     sqlx::query(
         "INSERT INTO model(id, category_id, unit_id, name, type, lore, image_url, sort_order) \
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -95,7 +112,7 @@ pub async fn create(
     .bind(&body.type_)
     .bind(&body.lore)
     .bind(&body.image_url)
-    .bind(body.sort_order)
+    .bind(sort_order)
     .execute(&state.db)
     .await?;
 
@@ -109,7 +126,7 @@ pub async fn create(
             "type": body.type_,
             "lore": body.lore,
             "image_url": body.image_url,
-            "sort_order": body.sort_order,
+            "sort_order": sort_order,
         })),
     ))
 }
