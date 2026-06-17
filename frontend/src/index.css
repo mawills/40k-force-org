@@ -55,7 +55,7 @@ body,
 /* Model-container: a grid of model cells that adds columns as the box widens. */
 .category-body.models {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
   gap: 4px;
   align-content: start;
 }
@@ -77,9 +77,10 @@ body,
   background: #eef2f7;
   overflow: hidden;
   /* Width is split between units by flex-grow (set per-unit from model count);
-     min-width keeps a small unit at least one model wide. */
+     min-width keeps a small unit at least one model wide (one 105px model
+     column + the .unit-models 4px padding + border). */
   flex: 1 1 0;
-  min-width: 96px;
+  min-width: 120px;
 }
 
 .unit-header {
@@ -108,7 +109,7 @@ body,
 /* Models reflow into as many columns as the unit's (resizable) width allows. */
 .unit-models {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
   gap: 3px;
   padding: 4px;
 }
@@ -126,14 +127,24 @@ body,
   background: #eaf0f6;
 }
 
+.model-cell {
+  text-align: center;
+}
+
 .cell-name {
   font-weight: 600;
   line-height: 1.2;
 }
 
-.cell-meta {
+.cell-type {
   color: #6b7682;
   font-size: 11px;
+  margin-top: 2px;
+}
+
+.cell-id {
+  color: #6b7682;
+  font-size: 9px;
   margin-top: 2px;
 }
 

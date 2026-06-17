@@ -27,10 +27,8 @@ function ModelCell({
       }}
     >
       <div className="cell-name">{model.name}</div>
-      <div className="cell-meta">
-        {formatModelId(model.id)}
-        {model.type ? ` · ${model.type}` : ""}
-      </div>
+      {model.type && <div className="cell-type">{model.type}</div>}
+      <div className="cell-id">{formatModelId(model.id)}</div>
     </div>
   );
 }
