@@ -19,6 +19,8 @@ struct Category {
     name: String,
     child_type: String,
     position: Position,
+    width: Option<i64>,
+    height: Option<i64>,
     children: Vec<Child>,
 }
 
@@ -73,6 +75,8 @@ struct CategoryRow {
     child_type: String,
     pos_x: i64,
     pos_y: i64,
+    width: Option<i64>,
+    height: Option<i64>,
 }
 
 #[derive(sqlx::FromRow)]
@@ -108,7 +112,7 @@ struct EdgeRow {
 /// one payload. Fetches each table flat, then assembles the nesting in memory.
 pub async fn get_org(State(state): State<AppState>) -> Result<Json<OrgResponse>, AppError> {
     let cat_rows = sqlx::query_as::<_, CategoryRow>(
-        "SELECT id, name, child_type, pos_x, pos_y FROM category ORDER BY name",
+        "SELECT id, name, child_type, pos_x, pos_y, width, height FROM category ORDER BY name",
     )
     .fetch_all(&state.db)
     .await?;
@@ -191,6 +195,8 @@ pub async fn get_org(State(state): State<AppState>) -> Result<Json<OrgResponse>,
                     x: c.pos_x,
                     y: c.pos_y,
                 },
+                width: c.width,
+                height: c.height,
                 children,
             }
         })

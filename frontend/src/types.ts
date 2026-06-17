@@ -34,6 +34,8 @@ export interface Category {
   name: string;
   child_type: "model" | "unit";
   position: Position;
+  width: number | null;
+  height: number | null;
   children: Child[];
 }
 

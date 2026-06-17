@@ -20,6 +20,11 @@ body,
 /* --- Category node --- */
 .category-node {
   min-width: 200px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   background: #f7f8fa;
   border: 2px solid var(--border);
   border-radius: 6px;
@@ -43,16 +48,19 @@ body,
 
 .category-body {
   padding: 6px;
+  flex: 1 1 auto;
+  overflow: auto;
 }
 
-/* Model-container: a grid of model cells. */
+/* Model-container: a grid of model cells that adds columns as the box widens. */
 .category-body.models {
   display: grid;
-  grid-template-columns: repeat(2, minmax(90px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
   gap: 4px;
+  align-content: start;
 }
 
-/* Unit-container: unit boxes flow side by side and wrap. */
+/* Unit-container: unit boxes flow side by side and wrap as the category resizes. */
 .category-body.units {
   display: flex;
   flex-wrap: wrap;
@@ -61,12 +69,16 @@ body,
 }
 
 /* --- Unit box (a container, like a mini-category) --- */
+/* Sized to its models: few models stay narrow; a unit with many models uses the
+   available category width and flows its models into more columns. */
 .unit-box {
   border: 1px solid var(--wolf-steel);
   border-radius: 5px;
   background: #eef2f7;
   overflow: hidden;
-  min-width: 130px;
+  min-width: 0;
+  /* Grow to fill the row so models reflow as the category is resized. */
+  flex: 1 1 auto;
 }
 
 .unit-header {
@@ -92,9 +104,10 @@ body,
   opacity: 0.85;
 }
 
+/* Models reflow into as many columns as the unit's (resizable) width allows. */
 .unit-models {
   display: grid;
-  grid-template-columns: repeat(2, minmax(80px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   gap: 3px;
   padding: 4px;
 }
