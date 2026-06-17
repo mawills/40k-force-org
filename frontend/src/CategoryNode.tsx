@@ -1,4 +1,4 @@
-import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { Handle, NodeResizer, Position, type NodeProps } from "@xyflow/react";
 import type { Category, ModelData, UnitChild } from "./types";
 import { formatModelId } from "./format";
 
@@ -6,6 +6,7 @@ export interface CategoryNodeData {
   category: Category;
   onSelectModel: (model: ModelData) => void;
   onSelectUnit: (unit: UnitChild) => void;
+  onResize?: (id: string, width: number, height: number) => void;
   [key: string]: unknown;
 }
 
@@ -46,7 +47,9 @@ function UnitBox({
   onSelectUnit: (unit: UnitChild) => void;
 }) {
   return (
-    <div className="unit-box">
+    // Grow in proportion to model count so a unit with many models claims more
+    // of the row than a small one, instead of an even 50:50 split.
+    <div className="unit-box" style={{ flexGrow: unit.models.length }}>
       <div
         className="unit-header nodrag"
         onClick={(e) => {
@@ -68,12 +71,20 @@ function UnitBox({
 
 // A category box: header + body. The body holds either model cells (model
 // container) or unit boxes (unit container) — never a mix.
-export default function CategoryNode({ data }: NodeProps) {
-  const { category, onSelectModel, onSelectUnit } = data as CategoryNodeData;
+export default function CategoryNode({ data, selected }: NodeProps) {
+  const { category, onSelectModel, onSelectUnit, onResize } = data as CategoryNodeData;
   const isUnitContainer = category.child_type === "unit";
 
   return (
     <div className={`category-node ${category.child_type}`}>
+      <NodeResizer
+        minWidth={200}
+        minHeight={90}
+        isVisible={selected}
+        onResizeEnd={(_e, p) =>
+          onResize?.(category.id, Math.round(p.width), Math.round(p.height))
+        }
+      />
       <Handle type="target" position={Position.Top} />
       <div className="category-header">{category.name}</div>
       <div className={`category-body ${isUnitContainer ? "units" : "models"}`}>

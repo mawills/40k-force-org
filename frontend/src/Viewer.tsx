@@ -26,21 +26,32 @@ const GRID = 20;
 const nodeTypes = { category: CategoryNode };
 const edgeOptions = { markerEnd: { type: MarkerType.ArrowClosed } };
 
+// Categories have a definite width so their children flow/wrap to fit the box
+// (React Flow nodes otherwise shrink-to-fit, which lays children out in one row).
+const DEFAULT_WIDTH = 240;
+
 type Selection =
   | { kind: "model"; model: ModelData }
   | { kind: "unit"; unit: UnitChild };
 
-type SelectHandlers = {
+type NodeHandlers = {
   onSelectModel: (model: ModelData) => void;
   onSelectUnit: (unit: UnitChild) => void;
+  onResize: (id: string, width: number, height: number) => void;
 };
 
-function buildNodes(org: Org, handlers: SelectHandlers): Node[] {
+function buildNodes(org: Org, handlers: NodeHandlers): Node[] {
   return org.categories.map((c) => ({
     id: c.id,
     type: "category",
     position: { x: c.position.x, y: c.position.y },
     data: { category: c, ...handlers },
+    // Definite width (default until drag-resized) so children flow to fit;
+    // height stays auto until the box is resized.
+    style: {
+      width: c.width ?? DEFAULT_WIDTH,
+      ...(c.height != null ? { height: c.height } : {}),
+    },
   }));
 }
 
@@ -68,15 +79,26 @@ export default function Viewer() {
     []
   );
 
+  // Apply the new size locally and persist it.
+  const onResize = useCallback(
+    (id: string, width: number, height: number) => {
+      setNodes((ns) =>
+        ns.map((n) => (n.id === id ? { ...n, style: { ...n.style, width, height } } : n))
+      );
+      patchCategory(id, { width, height }).catch((e) => setError(String(e)));
+    },
+    [setNodes]
+  );
+
   const loadOrg = useCallback(async () => {
     try {
       const org = await fetchOrg();
-      setNodes(buildNodes(org, { onSelectModel, onSelectUnit }));
+      setNodes(buildNodes(org, { onSelectModel, onSelectUnit, onResize }));
       setEdges(buildEdges(org));
     } catch (e) {
       setError(String(e));
     }
-  }, [onSelectModel, onSelectUnit, setNodes, setEdges]);
+  }, [onSelectModel, onSelectUnit, onResize, setNodes, setEdges]);
 
   useEffect(() => {
     loadOrg();

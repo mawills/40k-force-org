@@ -59,5 +59,5 @@ export const deleteEdge = (source: string, target: string) => {
 // Convenience used by the viewer's drag-to-reposition.
 export const patchCategory = (
   id: string,
-  body: { name?: string; pos_x?: number; pos_y?: number }
+  body: { name?: string; pos_x?: number; pos_y?: number; width?: number; height?: number }
 ) => updateCategory(id, body);
