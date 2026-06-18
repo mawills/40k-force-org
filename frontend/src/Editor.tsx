@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import * as api from "./api";
 import type { Category, ModelChild, ModelData, Org, UnitChild } from "./types";
@@ -27,6 +27,10 @@ export default function Editor() {
   const [org, setOrg] = useState<Org | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
+  // The "+ Add model" button that opened the current model-create form, so we can
+  // return focus to it after saving — pressing Enter then reopens the form to add
+  // another model.
+  const addModelBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const reload = async () => {
     try {
@@ -68,12 +72,14 @@ export default function Editor() {
   const reorderUnits = (orderedIds: string[]) =>
     run(() => Promise.all(orderedIds.map((id, i) => api.updateUnit(id, { sort_order: i }))));
 
-  const addChild = (c: Category) =>
+  const addChild = (c: Category, btn?: HTMLButtonElement) => {
+    addModelBtnRef.current = c.child_type === "unit" ? null : btn ?? null;
     setForm(
       c.child_type === "unit"
         ? { kind: "unit-create", categoryId: c.id }
         : { kind: "model-create", parent: { category_id: c.id } }
     );
+  };
 
   return (
     <div className="editor">
@@ -125,7 +131,7 @@ export default function Editor() {
                       onEdit={(m) => setForm({ kind: "model-edit", model: m })}
                       onDelete={(m) => deleteModel(m)}
                     />
-                    <button className="add" onClick={() => addChild(c)}>
+                    <button className="add" onClick={(e) => addChild(c, e.currentTarget)}>
                       + Add model
                     </button>
                   </>
@@ -141,9 +147,10 @@ export default function Editor() {
                       onReorderModels={reorderModels}
                       onEditModel={(m) => setForm({ kind: "model-edit", model: m })}
                       onDeleteModel={deleteModel}
-                      onAddModel={(u) =>
-                        setForm({ kind: "model-create", parent: { unit_id: u.id } })
-                      }
+                      onAddModel={(u, btn) => {
+                        addModelBtnRef.current = btn;
+                        setForm({ kind: "model-create", parent: { unit_id: u.id } });
+                      }}
                     />
                     <button className="add" onClick={() => addChild(c)}>
                       + Add unit
@@ -161,8 +168,11 @@ export default function Editor() {
           form={form}
           onClose={() => setForm(null)}
           onDone={async () => {
+            const refocus = form.kind === "model-create" ? addModelBtnRef.current : null;
             setForm(null);
             await reload();
+            // Return focus to the "+ Add model" button so Enter reopens the form.
+            if (refocus) requestAnimationFrame(() => refocus.focus());
           }}
           onError={setError}
         />
@@ -190,7 +200,7 @@ function UnitList({
   onReorderModels: (orderedIds: number[]) => void;
   onEditModel: (m: ModelData) => void;
   onDeleteModel: (m: ModelData, unit: UnitChild) => void;
-  onAddModel: (u: UnitChild) => void;
+  onAddModel: (u: UnitChild, btn: HTMLButtonElement) => void;
 }) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
@@ -267,7 +277,7 @@ function UnitList({
               onEdit={onEditModel}
               onDelete={(mm) => onDeleteModel(mm, u)}
             />
-            <button className="add" onClick={() => onAddModel(u)}>
+            <button className="add" onClick={(e) => onAddModel(u, e.currentTarget)}>
               + Add model
             </button>
           </div>
