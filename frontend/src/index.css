@@ -1,8 +1,22 @@
 :root {
-  color-scheme: light;
-  --wolf-grey: #4a5560;
-  --wolf-steel: #8b97a3;
-  --border: #2f3640;
+  color-scheme: dark;
+
+  /* Grimdark Imperial palette — neutral gunmetal + brass + parchment, no
+     faction livery. */
+  --bg-deep: #121417; /* canvas void */
+  --bg: #1b2026; /* page background */
+  --steel: #262c34; /* plate fill */
+  --steel-light: #333b45; /* raised plate / header */
+  --steel-dark: #1a1f25; /* inset / engraved cell */
+  --brass: #b8924a; /* gilt frames, rivets, arrows */
+  --brass-bright: #d8b56a; /* rivet highlight / hover */
+  --brass-dim: #7d6233; /* recessed brass */
+  --bone: #e6ddc4; /* parchment text */
+  --bone-dim: #9a937f; /* muted parchment */
+  --blood: #8a2b2b; /* danger / errors only */
+  --border: #3a4049;
+
+  --display: "Cinzel", "Times New Roman", serif;
 }
 
 * {
@@ -15,35 +29,101 @@ body,
   margin: 0;
   height: 100%;
   font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg-deep);
+  color: var(--bone);
 }
 
-/* --- Category node --- */
+/* --- React Flow canvas --- */
+.react-flow {
+  background: var(--bg-deep);
+}
+
+/* Faint steel dot-grid against the void. */
+.react-flow__background circle {
+  fill: #3a424c;
+}
+
+.react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: var(--brass);
+  border: 1px solid var(--steel-dark);
+}
+
+.react-flow__edge-path {
+  stroke: var(--brass);
+  stroke-width: 2;
+}
+
+/* Controls reskinned dark with brass accents. */
+.react-flow__controls {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--brass-dim);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.react-flow__controls-button {
+  background: var(--steel);
+  border-bottom: 1px solid var(--border);
+  fill: var(--bone);
+}
+.react-flow__controls-button:hover {
+  background: var(--steel-light);
+}
+.react-flow__controls-button svg {
+  fill: var(--bone);
+}
+
+/* --- Category node: a riveted steel armour plaque --- */
 .category-node {
+  position: relative;
   min-width: 200px;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  background: #f7f8fa;
-  border: 2px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  background: linear-gradient(180deg, var(--steel-light) 0%, var(--steel) 14%);
+  border: 2px solid var(--brass-dim);
+  border-radius: 4px;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.4);
   font-size: 12px;
+  color: var(--bone);
   overflow: hidden;
 }
 
 .category-node.unit {
-  border-color: #3a4a5a;
+  border-color: var(--brass-dim);
+}
+
+/* Brass corner rivets, painted over everything (header included). */
+.category-node::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-repeat: no-repeat;
+  background-image:
+    radial-gradient(circle at 8px 8px, var(--brass-bright) 0, var(--brass-dim) 1.6px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 8px) 8px, var(--brass-bright) 0, var(--brass-dim) 1.6px, transparent 2.5px),
+    radial-gradient(circle at 8px calc(100% - 8px), var(--brass-bright) 0, var(--brass-dim) 1.6px, transparent 2.5px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), var(--brass-bright) 0, var(--brass-dim) 1.6px, transparent 2.5px);
 }
 
 .category-header {
-  background: var(--wolf-grey);
-  color: #fff;
+  background: linear-gradient(180deg, #2f363f 0%, #232931 100%);
+  color: var(--brass-bright);
+  font-family: var(--display);
   font-weight: 700;
+  text-transform: uppercase;
   text-align: center;
-  padding: 6px 8px;
-  letter-spacing: 0.02em;
+  padding: 7px 18px;
+  letter-spacing: 0.12em;
+  border-bottom: 1px solid var(--brass-dim);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .category-body {
@@ -69,41 +149,41 @@ body,
 }
 
 /* --- Unit box (a container, like a mini-category) --- */
-/* Sized to its models: few models stay narrow; a unit with many models uses the
-   available category width and flows its models into more columns. */
 .unit-box {
-  border: 1px solid var(--wolf-steel);
-  border-radius: 5px;
-  background: #eef2f7;
+  border: 1px solid var(--brass-dim);
+  border-radius: 4px;
+  background: var(--steel-dark);
   overflow: hidden;
-  /* Width is split between units by flex-grow (set per-unit from model count);
-     min-width keeps a small unit at least one model wide (one 105px model
-     column + the .unit-models 4px padding + border). */
   flex: 1 1 0;
   min-width: 120px;
 }
 
 .unit-header {
-  background: #5a6675;
-  color: #fff;
+  background: linear-gradient(180deg, #2f363f 0%, #262c34 100%);
+  color: var(--bone);
   padding: 4px 8px;
   cursor: pointer;
+  border-bottom: 1px solid var(--brass-dim);
 }
 
 .unit-header:hover {
-  background: var(--wolf-grey);
+  background: var(--steel-light);
 }
 
 .unit-name {
   display: block;
-  font-weight: 700;
-  line-height: 1.2;
+  font-family: var(--display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  color: var(--brass-bright);
 }
 
 .unit-type {
   display: block;
   font-size: 10px;
-  opacity: 0.85;
+  opacity: 0.8;
 }
 
 /* Models reflow into as many columns as the unit's (resizable) width allows. */
@@ -114,17 +194,20 @@ body,
   padding: 4px;
 }
 
+/* --- Engraved model/data cell --- */
 .cell {
-  border: 1px solid #c7cdd4;
-  border-radius: 4px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
   padding: 4px 6px;
-  background: #fff;
+  background: linear-gradient(180deg, #20262d 0%, #181c22 100%);
+  color: var(--bone);
   cursor: pointer;
+  transition: border-color 0.12s, box-shadow 0.12s;
 }
 
 .cell:hover:not(.empty) {
-  border-color: var(--wolf-grey);
-  background: #eaf0f6;
+  border-color: var(--brass);
+  box-shadow: 0 0 0 1px var(--brass-dim), 0 0 8px rgba(184, 146, 74, 0.35);
 }
 
 .model-cell {
@@ -137,23 +220,27 @@ body,
 }
 
 .cell-type {
-  color: #6b7682;
+  color: var(--bone-dim);
   font-size: 11px;
   margin-top: 2px;
 }
 
+/* The 4-digit ident styled like a stamped serial number. */
 .cell-id {
-  color: #6b7682;
+  color: var(--brass);
   font-size: 9px;
+  font-family: "Courier New", monospace;
+  letter-spacing: 0.15em;
   margin-top: 2px;
 }
 
 .cell.empty {
   grid-column: 1 / -1;
   text-align: center;
-  color: #9aa3ad;
+  color: var(--bone-dim);
   border-style: dashed;
   cursor: default;
+  background: transparent;
 }
 
 /* --- Nav link (floating on the viewer) --- */
@@ -162,13 +249,20 @@ body,
   top: 14px;
   right: 16px;
   z-index: 50;
-  background: var(--wolf-grey);
-  color: #fff;
+  background: var(--steel);
+  color: var(--brass-bright);
+  font-family: var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   text-decoration: none;
   padding: 8px 14px;
-  border-radius: 6px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 4px;
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.nav-link:hover {
+  background: var(--steel-light);
 }
 .nav-link.inline {
   position: static;
@@ -184,16 +278,20 @@ body,
 .editor-bar {
   position: sticky;
   top: 0;
-  background: #fff;
+  background: var(--bg);
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 14px 0;
-  border-bottom: 1px solid #d7dce2;
+  border-bottom: 1px solid var(--brass-dim);
   z-index: 40;
 }
 .editor-bar h1 {
-  font-size: 18px;
+  font-family: var(--display);
+  font-size: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--brass-bright);
   margin: 0;
   flex: 1;
 }
@@ -204,22 +302,28 @@ body,
 
 button {
   font: inherit;
-  border: 1px solid #c7cdd4;
-  background: #f3f5f8;
-  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--steel);
+  color: var(--bone);
+  border-radius: 4px;
   padding: 5px 10px;
   cursor: pointer;
 }
 button:hover {
-  background: #e7ebf0;
+  background: var(--steel-light);
 }
 button.primary {
-  background: var(--wolf-grey);
-  color: #fff;
-  border-color: var(--wolf-grey);
+  background: var(--brass-dim);
+  color: var(--bone);
+  border-color: var(--brass);
+}
+button.primary:hover {
+  background: var(--brass);
+  color: #1a1f25;
 }
 button.danger {
-  color: #8a2b2b;
+  color: #e08a8a;
+  border-color: var(--blood);
 }
 button.add {
   border-style: dashed;
@@ -228,19 +332,20 @@ button.add {
 }
 
 .card {
-  border: 1px solid #d0d6dd;
-  border-radius: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
   margin-top: 14px;
   overflow: hidden;
+  background: var(--steel);
 }
 .card-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  background: #eef2f7;
+  background: var(--steel-light);
   padding: 8px 12px;
-  border-bottom: 1px solid #d7dce2;
+  border-bottom: 1px solid var(--brass-dim);
 }
 .card-body {
   padding: 10px 12px;
@@ -255,14 +360,15 @@ button.add {
 .tag {
   margin-left: 8px;
   font-size: 11px;
-  background: var(--wolf-steel);
-  color: #fff;
+  background: var(--brass-dim);
+  color: var(--bone);
   padding: 1px 7px;
   border-radius: 10px;
   text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .muted {
-  color: #6b7682;
+  color: var(--bone-dim);
   font-size: 13px;
 }
 .row {
@@ -271,8 +377,9 @@ button.add {
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
-  border: 1px solid #e3e7ec;
-  border-radius: 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--steel-dark);
 }
 .model-list {
   display: flex;
@@ -287,33 +394,31 @@ button.add {
 }
 .drag-handle {
   cursor: grab;
-  color: #9aa3ad;
+  color: var(--bone-dim);
   user-select: none;
 }
 .row.dragging {
   opacity: 0.4;
 }
 .row.drag-over {
-  border-top: 2px solid var(--wolf-grey);
+  border-top: 2px solid var(--brass);
 }
 .row.drag-over-after {
-  border-bottom: 2px solid var(--wolf-grey);
+  border-bottom: 2px solid var(--brass);
 }
 .unit-card {
-  border: 1px solid var(--wolf-steel);
-  border-radius: 6px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 5px;
   overflow: hidden;
 }
 .unit-card.dragging {
   opacity: 0.4;
 }
 .unit-card.drag-over {
-  /* Outset (not inset) so the line isn't painted over by the card-head's
-     background; it sits in the gap above the drop-target card. */
-  box-shadow: 0 -2px 0 var(--wolf-grey);
+  box-shadow: 0 -2px 0 var(--brass);
 }
 .unit-card.drag-over-after {
-  box-shadow: 0 2px 0 var(--wolf-grey);
+  box-shadow: 0 2px 0 var(--brass);
 }
 .unit-models-list {
   padding: 8px 10px;
@@ -341,12 +446,20 @@ button.add {
   font: inherit;
   font-weight: 400;
   padding: 6px 8px;
-  border: 1px solid #c7cdd4;
-  border-radius: 5px;
+  background: var(--steel-dark);
+  color: var(--bone);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--brass);
 }
 .subform {
-  border: 1px solid #d0d6dd;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
@@ -354,7 +467,7 @@ button.add {
 }
 .subform legend {
   font-size: 12px;
-  color: #6b7682;
+  color: var(--bone-dim);
   padding: 0 4px;
 }
 .form-actions {
@@ -370,21 +483,22 @@ button.add {
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  background: #8a2b2b;
-  color: #fff;
+  background: var(--blood);
+  color: var(--bone);
   padding: 10px 16px;
-  border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  border: 1px solid #b85a5a;
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   z-index: 1100;
   max-width: 80vw;
 }
 
-/* --- Modal --- */
+/* --- Modal: a gilt-framed data-slate --- */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(20, 24, 28, 0.55);
+  background: rgba(8, 10, 12, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -393,13 +507,15 @@ button.add {
 
 .modal {
   position: relative;
-  background: #fff;
-  border-radius: 8px;
+  background: linear-gradient(180deg, var(--steel) 0%, var(--steel-dark) 100%);
+  border: 1px solid var(--brass);
+  border-radius: 6px;
   width: min(440px, 92vw);
   max-height: 86vh;
   overflow: auto;
   padding: 20px 22px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  color: var(--bone);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.7);
 }
 
 .modal-close {
@@ -411,38 +527,48 @@ button.add {
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
-  color: #6b7682;
+  color: var(--bone-dim);
+}
+.modal-close:hover {
+  color: var(--brass-bright);
 }
 
 .modal-title {
   margin: 0 24px 2px 0;
+  font-family: var(--display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--brass-bright);
   font-size: 20px;
 }
 
 .modal-subtitle {
-  color: #6b7682;
+  color: var(--bone-dim);
   font-size: 13px;
   margin-bottom: 12px;
 }
 
 .modal-image {
   width: 100%;
-  border-radius: 6px;
+  border: 1px solid var(--brass-dim);
+  border-radius: 4px;
   margin-bottom: 12px;
 }
 
 .modal-noimage {
-  background: #eef2f7;
-  color: #9aa3ad;
+  background: var(--steel-dark);
+  color: var(--bone-dim);
   text-align: center;
   padding: 28px 0;
-  border-radius: 6px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
   margin-bottom: 12px;
 }
 
 .modal-lore {
   margin: 0;
-  line-height: 1.5;
-  color: #2f3640;
+  line-height: 1.6;
+  color: var(--bone);
   white-space: pre-wrap;
 }

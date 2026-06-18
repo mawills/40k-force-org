@@ -24,7 +24,13 @@ import { formatModelId } from "./format";
 const GRID = 20;
 
 const nodeTypes = { category: CategoryNode };
-const edgeOptions = { markerEnd: { type: MarkerType.ArrowClosed } };
+// Brass connectors to match the gilt node frames (CSS can't reliably colour the
+// SVG arrowhead marker, so set it here alongside the stroke).
+const BRASS = "#b8924a";
+const edgeOptions = {
+  markerEnd: { type: MarkerType.ArrowClosed, color: BRASS },
+  style: { stroke: BRASS, strokeWidth: 2 },
+};
 
 // Categories have a definite width so their children flow/wrap to fit the box
 // (React Flow nodes otherwise shrink-to-fit, which lays children out in one row).
