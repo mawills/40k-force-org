@@ -10,6 +10,9 @@
 .env
 *.local
 
+# rclone remote config holds an OAuth token — never commit it
+/backup/rclone.conf
+
 # SQLite (when run outside Docker)
 *.db
 *.db-shm

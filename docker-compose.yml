@@ -31,6 +31,24 @@ services:
     depends_on:
       - backend
 
+  # Scheduled SQLite backup to a cloud remote (Google Drive via rclone). Opt-in:
+  # only starts with `docker compose --profile backup up`. Needs backup/rclone.conf
+  # (the rclone remote with its OAuth token). See BACKUP.md.
+  backup:
+    build: ./backup
+    profiles: ["backup"]
+    restart: unless-stopped
+    environment:
+      RCLONE_CONFIG: /config/rclone.conf
+      RCLONE_REMOTE: ${RCLONE_REMOTE:-gdrive:space-wolves-backups}
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-86400}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+    volumes:
+      - db-data:/data
+      - ./backup/rclone.conf:/config/rclone.conf:ro
+    depends_on:
+      - backend
+
 volumes:
   db-data:
   cargo-cache:
