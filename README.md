@@ -108,6 +108,42 @@ docker run --rm -v space-wolves-force-org_db-data:/data -v "$PWD/x.sql:/x.sql:ro
   alpine sh -c 'apk add --no-cache sqlite >/dev/null && sqlite3 /data/app.db < /x.sql'
 ```
 
+## Backups
+
+An **opt-in** `backup` sidecar periodically snapshots the SQLite database and
+uploads it to **Google Drive** via [rclone](https://rclone.org/). Each cycle takes
+a consistent online snapshot (`sqlite3 .backup`), verifies it with
+`PRAGMA integrity_check`, uploads it as `app-<UTC-timestamp>.db`, prunes snapshots
+older than the retention window, and logs a `SUCCESS` line. The sidecar lives
+behind the compose `backup` profile, so the normal stacks are unchanged until you
+enable it.
+
+**One-time setup** (full details — including restore — in
+**[BACKUP.md](BACKUP.md)**):
+
+```bash
+brew install rclone
+rclone config                                   # new remote "gdrive", type "drive"
+cp ~/.config/rclone/rclone.conf backup/rclone.conf   # gitignored; holds the OAuth token
+```
+
+**Run it** (add the profile to either stack):
+
+```bash
+docker compose --profile backup up -d --build               # dev
+docker compose -f docker-compose.prod.yml --profile backup up -d --build   # prod
+```
+
+**Confirm it worked:**
+
+```bash
+docker compose logs backup        # look for: [backup] SUCCESS: app-...db backed up
+docker compose exec backup rclone lsl gdrive:space-wolves-backups
+```
+
+Defaults are daily backups with 30-day retention; backups run only while the
+sidecar is up (i.e. while the host is on).
+
 ## Configuration
 
 Both stacks are configured via environment variables in the compose files:
@@ -118,6 +154,12 @@ Both stacks are configured via environment variables in the compose files:
 | `RUST_LOG`         | `info`                       | Backend log level (tracing `EnvFilter`).           |
 | `STATIC_DIR`       | `/app/static` (prod image)   | Directory of the built React bundle Axum serves.   |
 | `VITE_API_TARGET`  | `http://backend:8080`        | Dev-only: where Vite proxies `/api`.               |
+| `RCLONE_REMOTE`    | `gdrive:space-wolves-backups`| Backup sidecar: rclone `remote:path` destination.  |
+| `BACKUP_INTERVAL`  | `86400`                      | Backup sidecar: seconds between backups.           |
+| `RETENTION_DAYS`   | `30`                         | Backup sidecar: delete remote backups older than.  |
+
+The `backup`-sidecar variables apply only when running with `--profile backup`;
+override them via a `.env` file (see [`.env.example`](.env.example)).
 
 ## Project structure
 
@@ -141,8 +183,12 @@ frontend/           React + TypeScript + React Flow
     Modal.tsx         model/unit detail modals
     api.ts            fetch client
     types.ts          TS mirror of the /api/org JSON contract
+backup/             opt-in backup sidecar (sqlite + rclone)
+  Dockerfile        Alpine image with sqlite3 + rclone
+  backup.sh         snapshot -> integrity check -> upload -> prune loop
 docker-compose.yml        dev stack (HMR + hot-reload)
 docker-compose.prod.yml   single-container production stack
+BACKUP.md                 backup setup + restore guide
 ```
 
 ## Data model & invariants
