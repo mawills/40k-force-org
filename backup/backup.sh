@@ -31,6 +31,8 @@ backup_once() {
   # Prune old snapshots so the remote doesn't grow without bound.
   echo "[backup] pruning remote backups older than ${RETENTION_DAYS}d"
   rclone delete --min-age "${RETENTION_DAYS}d" "${RCLONE_REMOTE}" || true
+
+  echo "[backup] SUCCESS: app-${ts}.db backed up to ${RCLONE_REMOTE}"
 }
 
 echo "[backup] starting; interval=${INTERVAL}s remote=${RCLONE_REMOTE}"
