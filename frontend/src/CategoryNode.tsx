@@ -7,6 +7,8 @@ export interface CategoryNodeData {
   onSelectModel: (model: ModelData) => void;
   onSelectUnit: (unit: UnitChild) => void;
   onResize?: (id: string, width: number, height: number) => void;
+  // False in the read-only static build — no API to persist a new size to.
+  resizable?: boolean;
   [key: string]: unknown;
 }
 
@@ -70,19 +72,22 @@ function UnitBox({
 // A category box: header + body. The body holds either model cells (model
 // container) or unit boxes (unit container) — never a mix.
 export default function CategoryNode({ data, selected }: NodeProps) {
-  const { category, onSelectModel, onSelectUnit, onResize } = data as CategoryNodeData;
+  const { category, onSelectModel, onSelectUnit, onResize, resizable } =
+    data as CategoryNodeData;
   const isUnitContainer = category.child_type === "unit";
 
   return (
     <div className={`category-node ${category.child_type}`}>
-      <NodeResizer
-        minWidth={200}
-        minHeight={90}
-        isVisible={selected}
-        onResizeEnd={(_e, p) =>
-          onResize?.(category.id, Math.round(p.width), Math.round(p.height))
-        }
-      />
+      {resizable !== false && (
+        <NodeResizer
+          minWidth={200}
+          minHeight={90}
+          isVisible={selected}
+          onResizeEnd={(_e, p) =>
+            onResize?.(category.id, Math.round(p.width), Math.round(p.height))
+          }
+        />
+      )}
       <Handle type="target" position={Position.Top} />
       <div className="category-header">{category.name}</div>
       <div className={`category-body ${isUnitContainer ? "units" : "models"}`}>
