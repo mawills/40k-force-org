@@ -74,10 +74,10 @@ The public site is a read-only static bundle; its data is committed as
 3. `make export` — refreshes `frontend/public/org.json` from `GET /api/org`.
 4. Commit (`org.json` included) and push to `main`. The GitHub Action
    (`.github/workflows/deploy.yml`) builds with `VITE_STATIC=1` and publishes to
-   Pages at `https://<user>.github.io/space-wolves-force-org/`.
+   Pages at `https://<user>.github.io/40k-force-org/`.
 
 One-time setup: repo Settings → Pages → Source = "GitHub Actions". The Vite
-`base` (`/space-wolves-force-org/`) and the router `basename` derive from that
+`base` (`/40k-force-org/`) and the router `basename` derive from that
 subpath — change both if the repo is renamed or a custom domain is added.
 
 **`org.json` is public** — anyone with the URL can read all names/lore/image

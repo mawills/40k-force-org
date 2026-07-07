@@ -90,11 +90,11 @@ committed as `frontend/public/org.json`, so the update loop is:
 4. Commit (including `org.json`) and push to `main`. The
    [`Deploy to GitHub Pages`](.github/workflows/deploy.yml) Action builds with
    `VITE_STATIC=1` and publishes to
-   `https://<user>.github.io/space-wolves-force-org/`.
+   `https://<user>.github.io/40k-force-org/`.
 
 **One-time setup:** in the repo, Settings → Pages → Source = "GitHub Actions".
 
-The Vite `base` and router `basename` are the `/space-wolves-force-org/` project
+The Vite `base` and router `basename` are the `/40k-force-org/` project
 subpath — update `frontend/vite.config.ts` if the repo is renamed or you move to
 a custom domain. Note `org.json` is **public**: don't put anything private in the
 DB.
