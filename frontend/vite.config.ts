@@ -1,9 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Dev server proxies /api and /media to the Axum backend so the browser only
-// ever talks to one origin (no CORS). In prod, Axum serves the static build.
+// Dev server proxies /api to the Axum backend so the browser only ever talks to
+// one origin (no CORS). The static build (VITE_STATIC=1) is served from the
+// GitHub Pages project subpath, so assets must be requested from there.
 export default defineConfig({
+  base: process.env.VITE_STATIC ? "/space-wolves-force-org/" : "/",
   plugins: [react()],
   server: {
     host: true,

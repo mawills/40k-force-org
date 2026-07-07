@@ -36,6 +36,11 @@ const edgeOptions = {
 // (React Flow nodes otherwise shrink-to-fit, which lays children out in one row).
 const DEFAULT_WIDTH = 240;
 
+// The static build has no backend to persist to, so layout editing (drag to
+// reposition, draw/delete arrows) and the link to the content editor are
+// stripped: the public site is view-only.
+const STATIC = import.meta.env.VITE_STATIC;
+
 type Selection =
   | { kind: "model"; model: ModelData }
   | { kind: "unit"; unit: UnitChild };
@@ -144,18 +149,27 @@ export default function Viewer() {
 
   return (
     <div style={{ width: "100vw", height: "100vh" }}>
-      <Link className="nav-link" to="/edit">
-        Edit data →
-      </Link>
+      {!STATIC && (
+        <Link className="nav-link" to="/edit">
+          Edit data →
+        </Link>
+      )}
 
       <ReactFlow
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
-        onNodeDragStop={onNodeDragStop}
-        onConnect={onConnect}
-        onEdgesDelete={onEdgesDelete}
+        onNodeDragStop={STATIC ? undefined : onNodeDragStop}
+        onConnect={STATIC ? undefined : onConnect}
+        onEdgesDelete={STATIC ? undefined : onEdgesDelete}
+        nodesDraggable={!STATIC}
+        nodesConnectable={!STATIC}
+        // No selection when static: keeps the resize handles (which persist via
+        // the API) from ever appearing. Cell/header click-to-open-modal handlers
+        // are plain DOM onClicks, so they still fire.
+        elementsSelectable={!STATIC}
+        deleteKeyCode={STATIC ? null : undefined}
         nodeTypes={nodeTypes}
         fitView
         snapToGrid

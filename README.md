@@ -15,18 +15,25 @@ The chart is built from three entity types plus the arrows between them:
 Clicking a model or unit opens a modal with its full details (lore, image,
 type).
 
-## Scope
+## Scope & how it ships
 
-The frontend is primarily a **read-only viewer for content**. Names, types,
-lore, models, and images are edited **directly in the database**, not through
-the UI. Layout editing — dragging/resizing category boxes and drawing or
-deleting arrows — is done in the app and persisted via the API. A full entity
-CRUD API exists on the backend to back a future dedicated editing UI.
+The **public site is a read-only static build** hosted on **GitHub Pages** — no
+backend, no database. It renders from a baked `frontend/public/org.json` snapshot
+and only supports viewing (pan/zoom, click for details).
 
-The app exposes two routes:
+The **Rust/SQLite backend is a local authoring tool.** You run it locally to edit
+content (via the `/edit` CRUD surface) and layout (dragging/resizing category
+boxes, drawing/deleting arrows — persisted through the API), then export a fresh
+`org.json` and push. See [Deploying](#deploying-static-site) below.
 
-- `/` — the viewer (read-only content, with layout editing).
-- `/edit` — the editor surface.
+A build-time flag, **`VITE_STATIC`**, selects between the two: unset gives the
+full API-backed dev app; set to `1` produces the read-only static bundle.
+
+Routes:
+
+- `/` — the viewer. In dev it also has layout editing; in the static build it's
+  view-only.
+- `/edit` — the content editor (**dev build only**; omitted when static).
 
 ## Prerequisites
 
@@ -66,16 +73,37 @@ curl http://localhost:8080/api/health
 # {"status":"ok","db":true}
 ```
 
-## Production
+## Deploying (static site)
 
-A single container where Axum serves both the JSON API and the pre-built React
-bundle on port 8080:
+The public site is a read-only static bundle on GitHub Pages. Its data is
+committed as `frontend/public/org.json`, so the update loop is:
+
+1. `docker compose up --build` — the local backend + `/edit` editor + draggable
+   Viewer.
+2. Edit content and layout locally (persists to SQLite as usual).
+3. Refresh the baked data:
+
+   ```bash
+   make export        # curl GET /api/org | jq . > frontend/public/org.json
+   ```
+
+4. Commit (including `org.json`) and push to `main`. The
+   [`Deploy to GitHub Pages`](.github/workflows/deploy.yml) Action builds with
+   `VITE_STATIC=1` and publishes to
+   `https://<user>.github.io/space-wolves-force-org/`.
+
+**One-time setup:** in the repo, Settings → Pages → Source = "GitHub Actions".
+
+The Vite `base` and router `basename` are the `/space-wolves-force-org/` project
+subpath — update `frontend/vite.config.ts` if the repo is renamed or you move to
+a custom domain. Note `org.json` is **public**: don't put anything private in the
+DB.
+
+To sanity-check the static build locally:
 
 ```bash
-docker compose -f docker-compose.prod.yml up --build
+docker compose exec -T -e VITE_STATIC=1 frontend yarn build
 ```
-
-Then open **http://localhost:8080**.
 
 ## Common tasks
 
@@ -127,11 +155,10 @@ rclone config                                   # new remote "gdrive", type "dri
 cp ~/.config/rclone/rclone.conf backup/rclone.conf   # gitignored; holds the OAuth token
 ```
 
-**Run it** (add the profile to either stack):
+**Run it** (add the profile to the stack):
 
 ```bash
-docker compose --profile backup up -d --build               # dev
-docker compose -f docker-compose.prod.yml --profile backup up -d --build   # prod
+docker compose --profile backup up -d --build
 ```
 
 **Confirm it worked:**
@@ -152,8 +179,8 @@ Both stacks are configured via environment variables in the compose files:
 | ------------------ | ---------------------------- | -------------------------------------------------- |
 | `DATABASE_URL`     | `sqlite:///data/app.db?mode=rwc` | SQLite location; the file is created if missing.   |
 | `RUST_LOG`         | `info`                       | Backend log level (tracing `EnvFilter`).           |
-| `STATIC_DIR`       | `/app/static` (prod image)   | Directory of the built React bundle Axum serves.   |
 | `VITE_API_TARGET`  | `http://backend:8080`        | Dev-only: where Vite proxies `/api`.               |
+| `VITE_STATIC`      | *(unset)*                    | Build-time: `1` produces the read-only static bundle (baked `org.json`, no editor, Pages base path). |
 | `RCLONE_REMOTE`    | `gdrive:space-wolves-backups`| Backup sidecar: rclone `remote:path` destination.  |
 | `BACKUP_INTERVAL`  | `86400`                      | Backup sidecar: seconds between backups.           |
 | `RETENTION_DAYS`   | `30`                         | Backup sidecar: delete remote backups older than.  |
@@ -175,20 +202,24 @@ backend/            Rust + Axum + sqlx API
     error.rs          friendly { "error": "..." } JSON
   migrations/         SQLite schema + DB-enforced invariants
 frontend/           React + TypeScript + React Flow
+  public/
+    org.json          baked data snapshot for the static build (via `make export`)
   src/
-    App.tsx           router: / (Viewer), /edit (Editor)
-    Viewer.tsx        the read-only graph + layout editing
-    Editor.tsx        editing surface
+    App.tsx           router: / (Viewer), /edit (Editor, dev build only)
+    Viewer.tsx        the graph; layout editing in dev, view-only when static
+    Editor.tsx        editing surface (dev build only)
     CategoryNode.tsx  custom React Flow node
     Modal.tsx         model/unit detail modals
-    api.ts            fetch client
+    api.ts            fetch client (org.json when static, else /api/org)
     types.ts          TS mirror of the /api/org JSON contract
 backup/             opt-in backup sidecar (sqlite + rclone)
   Dockerfile        Alpine image with sqlite3 + rclone
   backup.sh         snapshot -> integrity check -> upload -> prune loop
-docker-compose.yml        dev stack (HMR + hot-reload)
-docker-compose.prod.yml   single-container production stack
-BACKUP.md                 backup setup + restore guide
+.github/workflows/
+  deploy.yml        builds the static bundle + publishes to GitHub Pages
+Makefile            `make export` — dump GET /api/org to frontend/public/org.json
+docker-compose.yml  dev stack (HMR + hot-reload); also the local authoring stack
+BACKUP.md           backup setup + restore guide
 ```
 
 ## Data model & invariants
