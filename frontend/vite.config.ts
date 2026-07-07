@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 // one origin (no CORS). The static build (VITE_STATIC=1) is served from the
 // GitHub Pages project subpath, so assets must be requested from there.
 export default defineConfig({
-  base: process.env.VITE_STATIC ? "/space-wolves-force-org/" : "/",
+  base: process.env.VITE_STATIC ? "/40k-force-org/" : "/",
   plugins: [react()],
   server: {
     host: true,
