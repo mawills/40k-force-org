@@ -27,8 +27,14 @@ async function send(method: string, path: string, body?: Body): Promise<unknown>
   );
 }
 
+// In the static build there is no API: the org tree is baked into a file that
+// ships with the bundle (see `make export`). BASE_URL keeps it working under the
+// GitHub Pages project subpath. Otherwise talk to the live backend.
 export async function fetchOrg(): Promise<Org> {
-  return jsonOrThrow(await fetch("/api/org"), "GET /api/org") as Promise<Org>;
+  const url = import.meta.env.VITE_STATIC
+    ? `${import.meta.env.BASE_URL}org.json`
+    : "/api/org";
+  return jsonOrThrow(await fetch(url), `GET ${url}`) as Promise<Org>;
 }
 
 // Categories
