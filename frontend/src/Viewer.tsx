@@ -56,7 +56,8 @@ function buildNodes(org: Org, handlers: NodeHandlers): Node[] {
     id: c.id,
     type: "category",
     position: { x: c.position.x, y: c.position.y },
-    data: { category: c, ...handlers },
+    // Resize handles persist via the API, so only offer them in the dev build.
+    data: { category: c, ...handlers, resizable: !STATIC },
     // Definite width (default until drag-resized) so children flow to fit;
     // height stays auto until the box is resized.
     style: {
@@ -165,10 +166,11 @@ export default function Viewer() {
         onEdgesDelete={STATIC ? undefined : onEdgesDelete}
         nodesDraggable={!STATIC}
         nodesConnectable={!STATIC}
-        // No selection when static: keeps the resize handles (which persist via
-        // the API) from ever appearing. Cell/header click-to-open-modal handlers
-        // are plain DOM onClicks, so they still fire.
-        elementsSelectable={!STATIC}
+        // Nodes stay selectable even when static: React Flow gives a node
+        // `pointer-events: none` when it is neither selectable nor draggable nor
+        // connectable, which swallows the cells' click-to-open-modal (and leaves
+        // the pane's grab cursor showing everywhere). The resize handles are
+        // disabled per-node instead (see `resizable`).
         deleteKeyCode={STATIC ? null : undefined}
         nodeTypes={nodeTypes}
         fitView
